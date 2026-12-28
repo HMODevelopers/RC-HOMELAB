@@ -2,6 +2,7 @@
 
 ## Trabajo vertical y revisión humana
 
+- La unidad de entrega es el bloque vertical completo. El agente debe trabajar de forma autónoma y continua hasta satisfacer todos los criterios de aceptación del bloque autorizado. Los avances parciales no constituyen una entrega final. Solo podrá detenerse ante la conclusión del bloque o un impedimento real que requiera intervención del usuario.
 - Leer README.md, todos los documentos de referencia de docs/ y el bloque vigente antes de cambiar código. Revisar los archivos existentes y el estado de Git.
 - Entregar una funcionalidad usable de extremo a extremo por bloque: migración/entidades cuando corresponda, API y permisos, agente si corresponde, interfaz real, estados de carga/vacío/error, pruebas y documentación.
 - No separar el desarrollo en fases globales de base de datos, backend y frontend. Crear sólo la infraestructura transversal mínima necesaria para el bloque vigente. No crear módulos vacíos, tablas futuras ni pantallas simuladas sin indicarlo.

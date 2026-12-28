@@ -62,3 +62,19 @@ Para las pruebas: `npm run build && npm test` en `apps/api` con la API y el fron
 - [Despliegue futuro](docs/08-DESPLIEGUE.md)
 
 Los contratos son propuestas iniciales que se ajustarán dentro de cada bloque, sin cambiar decisiones aprobadas sin autorización.
+
+## B02: administración y secretos
+
+B02 agrega administración de usuarios, roles y permisos, sesiones, auditoría y secretos. Las migraciones `Administration1700000000002` y `SessionPublicIds1700000000003` conservan los datos de B01. El primer usuario existente recibe el rol protegido de superadministrador; en una base nueva, el bootstrap asigna ese rol. Ejecuta `npm run build` y `npm run migrate` en `apps/api` antes de iniciar la API actualizada.
+
+Configura `SECRET_KEY_B64` en el `.env` local ignorado por Git como una clave aleatoria de 32 bytes codificada en base64. El siguiente comando, desde la raíz, la crea sólo si no está configurada y no muestra su valor:
+
+```bash
+node -e "const fs=require('fs'), p='.env', s=fs.readFileSync(p,'utf8'); if(/^SECRET_KEY_B64=.+/m.test(s)) throw Error('La clave ya existe; no se reemplazará'); const k=require('crypto').randomBytes(32).toString('base64'); fs.writeFileSync(p, /^SECRET_KEY_B64=/m.test(s)?s.replace(/^SECRET_KEY_B64=.*$/m,'SECRET_KEY_B64='+k):s+'\\nSECRET_KEY_B64='+k+'\\n', {mode:0o600}); fs.chmodSync(p,0o600);"
+```
+
+Conserva la clave por separado de la base de datos y Git, con una copia protegida: perderla impide recuperar los valores cifrados. Sustituirla no recifra los secretos existentes; todavía no hay rotación automatizada. Usa únicamente secretos sintéticos durante el desarrollo. La interfaz permite crear, reemplazar o eliminar valores y sólo muestra metadatos enmascarados; no proporciona lectura en claro.
+
+Un usuario puede tener varios roles y recibe la unión de permisos de los roles activos. El rol protegido de superadministrador tiene todos los permisos actuales y futuros. La API calcula los permisos en cada solicitud, deniega por defecto y evita dejar el sistema sin superadministrador activo. Para impedir escaladas, un usuario no superadministrador sólo puede asignar permisos que ya posea y modificar cuentas cuyos permisos no excedan los suyos. Los cambios de permisos se reflejan en la navegación durante la siguiente actualización de sesión (hasta 15 segundos); la API los aplica inmediatamente. El restablecimiento de contraseña y la desactivación revocan las sesiones del usuario. Las sesiones se identifican mediante un UUID aleatorio público independiente de la cookie, que no se devuelve a la interfaz.
+
+Los permisos actuales se limitan a `users.read/create/edit`, `roles.read/create/edit`, `sessions.read/revoke`, `audit.read` y `secrets.read/create/edit/delete`. La auditoría registra metadatos de operaciones y fallos sin guardar contraseñas, valores de secretos ni cookies. No se proporciona exportación ni se afirma que la bitácora sea inmutable. Para probar, sigue los comandos del apartado B01; las pruebas B02 utilizan datos sintéticos y limpian sus registros de prueba identificados.

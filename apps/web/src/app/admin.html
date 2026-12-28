@@ -1,0 +1,95 @@
+@if (!can(section+'.read')) {
+  <div class="admin-access-denied"><span class="admin-empty-icon"><svg lucideShieldCheck aria-hidden="true"></svg></span><h1>Acceso denegado</h1><p>No tienes permiso para consultar esta sección.</p></div>
+} @else {
+<div class="admin-page-heading">
+  <div class="admin-title-block"><p class="admin-eyebrow"><span></span> ADMINISTRACIÓN</p><h1>{{ titles[section] }}</h1><p>{{ descriptions[section] }}</p></div>
+  @if ((section==='users'||section==='roles'||section==='secrets') && can(section+'.create')) {
+    <button class="button-primary admin-create" (click)="openCreate()"><svg lucidePlus aria-hidden="true"></svg>Añadir {{ section==='users'?'usuario':section==='roles'?'rol':'secreto' }}</button>
+  }
+</div>
+@if(error){<p class="error admin-feedback" role="alert">{{error}}</p>}
+@if(notice){<p class="admin-notice" role="status">{{notice}}</p>}
+<section class="admin-panel" [attr.aria-label]="listTitles[section]">
+ <header class="admin-panel-header"><div class="admin-panel-title"><span class="admin-section-icon">
+  @switch(section){@case('users'){<svg lucideUsersRound aria-hidden="true"></svg>} @case('roles'){<svg lucideShieldCheck aria-hidden="true"></svg>} @case('sessions'){<svg lucideMonitor aria-hidden="true"></svg>} @case('audit'){<svg lucideClipboardList aria-hidden="true"></svg>} @case('secrets'){<svg lucideKeyRound aria-hidden="true"></svg>}}
+ </span><div><h2>{{listTitles[section]}}</h2><p>{{section==='users'?'Consulta y administra las cuentas registradas.':section==='roles'?'Permisos y usuarios asociados a cada rol.':section==='sessions'?'Sesiones vigentes de todos los usuarios.':section==='audit'?'Eventos registrados en la plataforma.':'Los valores se mantienen cifrados y ocultos.'}}</p></div></div>
+ @if(!busy && !loadError){<span class="admin-count">{{total}} {{total===1?'registro':'registros'}}</span>}
+ </header>
+ <form class="admin-filters" (ngSubmit)="page=1;load()"><label class="filter-search"><span>Buscar</span><span class="input-with-icon"><svg lucideSearch aria-hidden="true"></svg><input name="search" [(ngModel)]="q" maxlength="100" [placeholder]="section==='users'?'Buscar usuario...':section==='roles'?'Buscar rol...':section==='audit'?'Buscar acción o usuario...':'Buscar...' "></span></label>
+ @if(section==='users'){<label><span>Estado</span><select name="status" [(ngModel)]="active"><option value="">Todos los estados</option><option value="true">Activos</option><option value="false">Inactivos</option></select></label>}
+ @if(section==='audit'){<label><span>Módulo</span><select name="auditModule" [(ngModel)]="auditModule"><option value="">Todos los módulos</option><option value="auth">Acceso</option><option value="users">Usuarios</option><option value="roles">Roles</option><option value="sessions">Sesiones</option><option value="secrets">Secretos</option></select></label><label><span>Resultado</span><select name="auditResult" [(ngModel)]="auditResult"><option value="">Todos los resultados</option><option value="success">Correcto</option><option value="failed">Fallido</option><option value="denied">Denegado</option></select></label>}
+ <button class="admin-button filter-button" type="submit">Aplicar filtros</button></form>
+ @if(busy){<div class="admin-empty" role="status"><span class="spinner"></span><p>Cargando información…</p></div>}
+ @else if(loadError){<div class="admin-empty"><span class="admin-empty-icon"><svg lucideInbox aria-hidden="true"></svg></span><h3>No pudimos cargar la información</h3><p>Comprueba la conexión y vuelve a intentarlo.</p><button class="admin-button" (click)="load()">Reintentar</button></div>}
+ @else if(!items.length){<div class="admin-empty"><span class="admin-empty-icon"><svg lucideInbox aria-hidden="true"></svg></span><h3>No hay resultados para mostrar.</h3><p>Prueba con otros filtros o añade un registro cuando esté disponible.</p></div>}
+ @else {
+ <div class="table-scroll" (scroll)="closeActionMenu()"><table class="admin-table"><thead><tr>
+ @if(section==='users'){<th>Usuario</th><th>Estado</th><th>Roles</th><th>Creación</th><th>Último acceso</th>}
+ @if(section==='roles'){<th>Rol</th><th>Descripción</th><th>Estado</th><th>Usuarios</th>}
+ @if(section==='sessions'){<th>Usuario</th><th>Inicio</th><th>Última actividad</th><th>IP</th><th>Navegador</th>}
+ @if(section==='audit'){<th>Fecha</th><th>Responsable</th><th>Acción</th><th>Módulo</th><th>Resultado</th>}
+ @if(section==='secrets'){<th>Nombre</th><th>Descripción</th><th>Valor</th><th>Actualizado</th>}
+ <th class="actions-heading">Acciones</th></tr></thead><tbody>
+ @for(item of items;track $index){<tr>
+ @if(section==='users'){<td><div class="table-identity"><span class="table-avatar">{{item.username.charAt(0).toUpperCase()}}</span><div><strong>{{item.username}}</strong><small>Cuenta de usuario</small></div></div></td><td><span class="state-badge" [class.inactive]="!item.active"><span></span>{{item.active?'Activo':'Inactivo'}}</span></td><td><span class="role-badge">{{item.roles||'Sin roles'}}</span></td><td class="muted-cell">{{item.created_at | date:'dd/MM/yyyy HH:mm':'-0700'}}</td><td class="muted-cell">{{item.last_login_at ? (item.last_login_at | date:'dd/MM/yyyy HH:mm':'-0700') : 'Sin acceso'}}</td>}
+ @if(section==='roles'){<td><strong>{{item.name}}</strong>@if(item.is_super){<small class="table-subtitle">Rol protegido</small>}</td><td class="muted-cell">{{item.description||'Sin descripción'}}</td><td><span class="state-badge" [class.inactive]="!item.active"><span></span>{{item.active?'Activo':'Inactivo'}}</span></td><td>{{item.users}}</td>}
+ @if(section==='sessions'){<td><div class="table-identity"><span class="table-avatar">{{item.username.charAt(0).toUpperCase()}}</span><div><strong>{{item.username}}</strong>@if(item.current){<small>Sesión actual</small>}</div></div></td><td class="muted-cell">{{item.created_at | date:'dd/MM/yyyy HH:mm':'-0700'}}</td><td class="muted-cell">{{item.last_activity_at | date:'dd/MM/yyyy HH:mm':'-0700'}}</td><td>{{item.ip||'No disponible'}}</td><td class="agent-cell muted-cell">{{item.user_agent||'No disponible'}}</td>}
+ @if(section==='audit'){<td class="muted-cell">{{item.created_at | date:'dd/MM/yyyy HH:mm':'-0700'}}</td><td>{{item.username||'No disponible'}}</td><td><strong>{{item.event}}</strong></td><td><span class="role-badge">{{item.module}}</span></td><td><span class="state-badge" [class.inactive]="item.result!=='success'"><span></span>{{item.result==='success'?'Correcto':item.result==='denied'?'Denegado':'Fallido'}}</span></td>}
+ @if(section==='secrets'){<td><div class="table-identity"><span class="table-avatar secret-avatar"><svg lucideKeyRound aria-hidden="true"></svg></span><strong>{{item.name}}</strong></div></td><td class="muted-cell">{{item.description||'Sin descripción'}}</td><td><span class="masked-value" aria-label="Valor oculto">••••••••</span></td><td class="muted-cell">{{item.updated_at | date:'dd/MM/yyyy HH:mm':'-0700'}}</td>}
+ <td class="actions-cell">@if(hasActions(item)){
+  <button type="button" class="actions-trigger" (click)="toggleActionMenu($event,item)" (keydown.arrowdown)="openMenuKeyboard($event,item)" [attr.aria-controls]="isMenuOpen(item) ? 'menu-acciones' : null" [attr.aria-expanded]="isMenuOpen(item)" aria-haspopup="menu" [attr.aria-label]="'Acciones para '+(item.username || item.name || item.event || 'la sesión')"><svg lucideEllipsis aria-hidden="true"></svg></button>
+  @if(isMenuOpen(item)){<div id="menu-acciones" class="row-action-menu" role="menu" aria-label="Acciones disponibles" [class.menu-up]="menuUp" [style.top.px]="menuTop" [style.right.px]="menuRight" [style.max-height.px]="menuMaxHeight" (keydown)="menuKeys($event)">
+   <p class="action-menu-label">ACCIONES</p>
+   @if(section==='users'||section==='roles'||section==='audit'){<button type="button" role="menuitem" (click)="closeActionMenu(true);show(item)"><svg lucideEye aria-hidden="true"></svg><span>Ver detalle</span></button>}
+   @if((section==='users'||section==='roles'||section==='secrets')&&can(section+'.edit')&&!(section==='roles'&&item.is_super)){<button type="button" role="menuitem" (click)="closeActionMenu(true);edit(item)"><svg lucidePencil aria-hidden="true"></svg><span>Editar</span></button>}
+   @if(section==='users'&&can('users.edit')){<button type="button" role="menuitem" (click)="closeActionMenu(true);resetPassword(item)"><svg lucideLockKeyhole aria-hidden="true"></svg><span>Restablecer contraseña</span></button>}
+   @if(section==='users'&&can('sessions.revoke')){<button type="button" role="menuitem" (click)="closeActionMenu(true);revokeUser(item)"><svg lucideLogOut aria-hidden="true"></svg><span>Revocar sesiones</span></button>}
+   @if(section==='sessions'&&can('sessions.revoke')){<button type="button" class="danger-menu-item" role="menuitem" (click)="closeActionMenu(true);revoke(item)"><svg lucideLogOut aria-hidden="true"></svg><span>Revocar sesión</span></button>}
+   @if(section==='secrets'&&can('secrets.delete')){<button type="button" class="danger-menu-item" role="menuitem" (click)="closeActionMenu(true);remove(item)"><svg lucideTrash2 aria-hidden="true"></svg><span>Eliminar secreto</span></button>}
+  </div>}
+ } @else {<span class="no-actions">—</span>}</td></tr>}
+ </tbody></table></div>
+ }
+ @if(section!=='roles'){<div class="pagination"><span>{{total}} {{total===1?'resultado':'resultados'}} <span class="pagination-separator">·</span> Página {{page}}</span><div class="pagination-actions"><button class="admin-button" [disabled]="page<=1" (click)="page=page-1;load()"><svg lucideChevronLeft aria-hidden="true"></svg>Anterior</button><button class="admin-button" [disabled]="page*pageSize>=total" (click)="page=page+1;load()">Siguiente<svg lucideChevronRight aria-hidden="true"></svg></button></div></div>}
+</section>
+}
+@if(modal){
+ <div class="modal-backdrop" (click)="closeModal()"></div>
+ <div class="modal-wrap" appDialogFocus (dialogDismiss)="closeModal()" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-subtitle">
+  <div class="admin-modal">
+   <header class="modal-header">
+    <div class="modal-heading-group"><span class="modal-heading-icon">
+     @if(modal==='password'){<svg lucideLockKeyhole aria-hidden="true"></svg>} @else {@switch(section){@case('users'){<svg lucideUsersRound aria-hidden="true"></svg>} @case('roles'){<svg lucideShieldCheck aria-hidden="true"></svg>} @case('audit'){<svg lucideClipboardList aria-hidden="true"></svg>} @case('secrets'){<svg lucideKeyRound aria-hidden="true"></svg>} @default {<svg lucideMonitor aria-hidden="true"></svg>}}}
+    </span><div class="modal-heading-copy"><p class="modal-eyebrow">ADMINISTRACIÓN · {{titles[section] | uppercase}}</p><h2 id="dialog-title">{{modal==='password'?'Restablecer contraseña':modal==='detail'?'Detalle de '+singular[section]:modal==='edit'?'Editar '+singular[section]:'Añadir '+singular[section]}}</h2><p id="dialog-subtitle">{{modal==='password'?'Define una contraseña nueva para '+form.username+'.':modal==='detail'?'Consulta la información registrada.':modal==='edit'?'Actualiza la información y guarda los cambios.':'Completa la información para crear el registro.'}}</p></div></div>
+    <button class="icon-button modal-close" type="button" (click)="closeModal()" aria-label="Cerrar"><svg lucideX aria-hidden="true"></svg></button>
+   </header>
+   @if(error){<p class="error modal-error" role="alert">{{error}}</p>}
+   @if(modal==='detail'){
+    <div class="modal-detail">
+     @if(section==='users'){<div class="detail-intro"><span class="table-avatar detail-avatar">{{detail.username.charAt(0).toUpperCase()}}</span><div><strong>{{detail.username}}</strong><small>Cuenta de usuario</small></div><span class="state-badge" [class.inactive]="!detail.active"><span></span>{{detail.active?'Activo':'Inactivo'}}</span></div><h3>Información de la cuenta</h3><dl><dt>Usuario</dt><dd>{{detail.username}}</dd><dt>Estado</dt><dd>{{detail.active?'Activo':'Inactivo'}}</dd><dt>Creado</dt><dd>{{detail.created_at | date:'dd/MM/yyyy HH:mm':'-0700'}}</dd><dt>Último acceso</dt><dd>{{detail.last_login_at ? (detail.last_login_at | date:'dd/MM/yyyy HH:mm':'-0700'):'Sin acceso'}}</dd><dt>Roles asignados</dt><dd>{{detail.roleNames.join(', ')||'Sin roles'}}</dd></dl>}
+     @if(section==='roles'){<div class="detail-intro"><span class="modal-heading-icon"><svg lucideShieldCheck aria-hidden="true"></svg></span><div><strong>{{detail.name}}</strong><small>{{detail.description||'Sin descripción'}}</small></div><span class="state-badge" [class.inactive]="!detail.active"><span></span>{{detail.active?'Activo':'Inactivo'}}</span></div><h3>Permisos</h3><div class="detail-card">{{detail.is_super?'Todos los permisos':detail.permissions.join(', ')||'Sin permisos'}}</div><h3>Usuarios asociados</h3><div class="detail-card">@for(u of detail.users;track u.id){<div class="detail-user"><strong>{{u.username}}</strong><span class="state-badge" [class.inactive]="!u.active"><span></span>{{u.active?'Activo':'Inactivo'}}</span></div>} @empty {<p class="detail-empty">Sin usuarios asociados.</p>}</div>}
+     @if(section==='audit'){<h3>Información del evento</h3><dl><dt>Acción</dt><dd>{{detail.event}}</dd><dt>Responsable</dt><dd>{{detail.username||'No disponible'}}</dd><dt>Módulo</dt><dd>{{detail.module}}</dd><dt>Recurso</dt><dd>{{detail.resource||'No disponible'}}</dd><dt>Resultado</dt><dd>{{detail.result}}</dd><dt>IP</dt><dd>{{detail.ip||'No disponible'}}</dd><dt>Fecha</dt><dd>{{detail.created_at | date:'dd/MM/yyyy HH:mm':'-0700'}}</dd><dt>Cambios</dt><dd>{{detail.details||'Sin detalles'}}</dd></dl>}
+    </div>
+    <footer class="modal-actions detail-footer"><button class="admin-button" (click)="closeModal()">Cerrar</button></footer>
+   } @else {
+    <form (ngSubmit)="save()" #editor="ngForm" class="admin-form">
+     <div class="form-section-heading"><span class="form-section-number">01</span><div><h3>{{modal==='password'?'Nueva contraseña':section==='users'?'Datos de acceso':section==='roles'?'Información del rol':'Información del secreto'}}</h3><p>{{modal==='password'?'La contraseña anterior dejará de funcionar.':section==='users'?'Identifica la cuenta que podrá acceder a la plataforma.':section==='roles'?'Asigna un nombre claro para identificar este rol.':'Los valores se almacenan cifrados.'}}</p></div></div>
+     <div class="form-fields">
+      @if(section==='users'&&modal!=='password'){<label>Usuario <span class="required-mark">*</span><input name="username" #username="ngModel" [(ngModel)]="form.username" required minlength="3" maxlength="100" pattern="[a-zA-Z0-9._-]+" placeholder="Nombre de usuario">@if(username.invalid && username.touched){<small class="field-error">Usa entre 3 y 100 letras, números, puntos, guiones o guiones bajos.</small>}@else{<small>Se utilizará para iniciar sesión.</small>}</label>}
+      @if(section==='users'&&(modal==='create'||modal==='password')){<label>Contraseña <span class="required-mark">*</span><input type="password" name="password" #password="ngModel" [(ngModel)]="form.password" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="Escribe una contraseña segura">@if(password.invalid && password.touched){<small class="field-error">La contraseña debe tener entre 12 y 128 caracteres.</small>}@else{<small>Mínimo 12 caracteres. El restablecimiento revoca las sesiones.</small>}</label>}
+      @if(section==='roles'||section==='secrets'){<label>Nombre <span class="required-mark">*</span><input name="name" #name="ngModel" [(ngModel)]="form.name" required minlength="2" maxlength="100" pattern=".*\S.*" [placeholder]="section==='roles'?'Nombre del rol':'Nombre del secreto'">@if(name.invalid && name.touched){<small class="field-error">Escribe un nombre de 2 a 100 caracteres.</small>}</label><label>Descripción <span class="optional-label">Opcional</span><input name="description" [(ngModel)]="form.description" maxlength="255" placeholder="Añade una descripción breve"></label>}
+      @if(section==='secrets'){<label>Valor @if(modal==='create'){<span class="required-mark">*</span>}<input type="password" name="value" [(ngModel)]="form.value" [required]="modal==='create'" maxlength="8192" autocomplete="new-password" [placeholder]="modal==='edit'?'Deja vacío para conservar el valor':'Escribe el valor protegido'"><small>{{modal==='edit'?'Déjalo vacío para conservar el valor actual.':'El valor no se mostrará en el listado.'}}</small></label>}
+     </div>
+     @if((section==='users'&&modal!=='password'&&can('roles.read'))||section==='roles'){
+      <div class="form-section-heading secondary-section"><span class="form-section-number">02</span><div><h3>{{section==='roles'?'Permisos del rol':'Roles asignados'}}</h3><p>{{section==='roles'?'Selecciona las acciones que este rol podrá realizar.':'Selecciona los roles que tendrá esta cuenta.'}}</p></div></div>
+      @if(section==='users'){<fieldset class="selection-panel"><legend class="sr-only">Roles</legend>@for(role of roles;track role.id){<label class="check option-row"><input type="checkbox" [checked]="form.roles.includes(role.id)" [disabled]="!role.active" (change)="toggle(form.roles,role.id,$any($event.target).checked)"><span><strong>{{role.name}}</strong>@if(!role.active){<small>Rol inactivo</small>}</span></label>} @empty {<p class="detail-empty">No hay roles disponibles.</p>}</fieldset>}
+      @if(section==='roles'){<fieldset class="selection-panel permission-grid"><legend class="sr-only">Permisos</legend>@for(p of catalog;track p.code){<label class="check option-row"><input type="checkbox" [checked]="form.permissions.includes(p.code)" (change)="toggle(form.permissions,p.code,$any($event.target).checked)"><span><strong>{{permissionActions[p.action]||p.action}}</strong><small>{{permissionModules[p.module]||p.module}}</small></span></label>}</fieldset>}
+     }
+     @if(section==='users'&&modal==='edit'){<label class="check status-option"><input name="active" type="checkbox" [(ngModel)]="form.active"><span><strong>Usuario activo</strong><small>Permite que esta cuenta inicie sesión.</small></span></label>}
+     @if(section==='roles'){<label class="check status-option"><input name="active" type="checkbox" [(ngModel)]="form.active"><span><strong>Rol activo</strong><small>Sus permisos se aplican a los usuarios asociados.</small></span></label>}
+     <footer class="modal-actions"><span class="required-note"><span class="required-mark">*</span> Campos obligatorios</span><div><button type="button" class="admin-button" (click)="closeModal()">Cancelar</button><button class="button-primary" [disabled]="saving||editor.invalid">{{saving?'Guardando…':modal==='password'?'Restablecer contraseña':modal==='create'?'Crear '+singular[section]:'Guardar cambios'}}</button></div></footer>
+    </form>
+   }
+  </div>
+ </div>
+}

@@ -18,7 +18,8 @@ async function run() {
     await db.initialize();
     const [{ count }] = await db.query('SELECT COUNT(*) AS count FROM users');
     if (Number(count) !== 0) throw new Error('El bootstrap sólo se permite sin usuarios existentes');
-    await db.query('INSERT INTO users (username,password_hash,created_at) VALUES (?,?,UTC_TIMESTAMP(3))', [username, hashPassword(password)]);
+    const result = await db.query('INSERT INTO users (username,password_hash,created_at) VALUES (?,?,UTC_TIMESTAMP(3))', [username, hashPassword(password)]);
+    await db.query('INSERT INTO user_roles(user_id,role_id) SELECT ?,id FROM roles WHERE is_super=1', [result.insertId]);
     console.log('Administrador creado');
   } finally { rl.close(); if (stdin.isTTY && stdin.isRaw) stdin.setRawMode(false); if (db.isInitialized) await db.destroy(); }
 }

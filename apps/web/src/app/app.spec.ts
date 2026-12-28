@@ -59,6 +59,7 @@ describe('Acceso y preferencias', () => {
       expect(page.textContent).toContain('usuario_prueba');
       const collapse = page.querySelector<HTMLButtonElement>('button[aria-label="Colapsar menú"]');
       expect(collapse).toBeTruthy();
+      expect(collapse!.nextElementSibling?.classList.contains('breadcrumbs')).toBe(true);
       collapse!.click();
       await fixture.whenStable();
       expect(page.querySelector('.app-shell.collapsed')).toBeTruthy();
@@ -69,4 +70,32 @@ describe('Acceso y preferencias', () => {
       expect(localStorage.getItem('theme')).toBe('dark');
     } finally { fetchMock.mockRestore(); }
   });
+  it('deniega una ruta administrativa directa sin permiso', async () => {
+    const fetchMock=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response(JSON.stringify({username:'usuario_prueba',permissions:[],superadmin:false}),{status:200,headers:{'Content-Type':'application/json'}}));
+    try { await TestBed.configureTestingModule({providers:[provideRouter(routes)]}).compileComponents(); const harness=await RouterTestingHarness.create(); await harness.navigateByUrl('/administracion/secrets'); await vi.waitFor(()=>expect(harness.routeNativeElement?.textContent).toContain('Acceso denegado')); expect(fetchMock.mock.calls.every(([url])=>String(url).includes('/auth/session'))).toBe(true); } finally {fetchMock.mockRestore();}
+  });
+  it('actualiza permisos efectivos al refrescar la sesión', async () => {
+    const fetchMock=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response(JSON.stringify({username:'usuario_prueba',permissions:['users.read'],superadmin:false}),{status:200,headers:{'Content-Type':'application/json'}}));
+    try {await TestBed.configureTestingModule({imports:[Home],providers:[provideRouter([])]}).compileComponents();const fixture=TestBed.createComponent(Home);await fixture.componentInstance.refreshAccess();expect(fixture.componentInstance.can('users.read')).toBe(true);expect(fixture.componentInstance.can('roles.read')).toBe(false);fixture.destroy();} finally {fetchMock.mockRestore();}
+  });
+
+  it('marca exclusivamente la sección administrativa seleccionada', async () => {
+    const fetchMock=vi.spyOn(globalThis,'fetch').mockImplementation(async input=>{
+      const data=String(input).includes('/auth/session')?{username:'usuario_prueba',permissions:['users.read','roles.read'],superadmin:false}:{items:[],total:0};
+      return new Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}});
+    });
+    try {await TestBed.configureTestingModule({providers:[provideRouter(routes)]}).compileComponents();const harness=await RouterTestingHarness.create();await harness.navigateByUrl('/administracion/users');await vi.waitFor(()=>expect(harness.routeNativeElement?.querySelectorAll('nav .nav-current').length).toBe(1));const active=harness.routeNativeElement?.querySelector('nav .nav-current');expect(active?.getAttribute('aria-label')).toBe('Usuarios');expect(active?.getAttribute('aria-current')).toBe('page');} finally {fetchMock.mockRestore();}
+  });
+
+  it('abre el menú de usuario y permite cerrarlo con Escape', async () => {
+    const fetchMock=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response(JSON.stringify({username:'usuario_prueba',permissions:[]}),{status:200,headers:{'Content-Type':'application/json'}}));
+    try {await TestBed.configureTestingModule({imports:[Home],providers:[provideRouter([])]}).compileComponents();const fixture=TestBed.createComponent(Home);document.body.appendChild(fixture.nativeElement);
+      try {fixture.detectChanges();await vi.waitFor(()=>expect(fixture.nativeElement.querySelector('.account-trigger')).toBeTruthy());const trigger=fixture.nativeElement.querySelector('.account-trigger') as HTMLButtonElement;expect(trigger.textContent).toContain('usuario_prueba');expect(fixture.nativeElement.querySelector('[role="menu"]')).toBeNull();trigger.focus();trigger.click();fixture.detectChanges();expect(trigger.getAttribute('aria-expanded')).toBe('true');const item=fixture.nativeElement.querySelector('[role="menuitem"]') as HTMLButtonElement;expect(item.textContent).toContain('Cerrar sesión');item.focus();item.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));fixture.detectChanges();expect(fixture.nativeElement.querySelector('[role="menu"]')).toBeNull();expect(document.activeElement).toBe(trigger);}finally {fixture.destroy();fixture.nativeElement.remove();}
+    } finally {fetchMock.mockRestore();}
+  });
+  it('muestra cerrar sesión solo dentro del menú y ejecuta la salida', async () => {
+    const fetchMock=vi.spyOn(globalThis,'fetch').mockImplementation(async (input,init)=>String(input).includes('/logout')?new Response(null,{status:204}):new Response(JSON.stringify({username:'usuario_prueba',permissions:[]}),{status:200,headers:{'Content-Type':'application/json'}}));
+    try {await TestBed.configureTestingModule({imports:[Home],providers:[provideRouter([])]}).compileComponents();const fixture=TestBed.createComponent(Home);fixture.detectChanges();await vi.waitFor(()=>expect(fixture.nativeElement.querySelector('.account-trigger')).toBeTruthy());expect(fixture.nativeElement.textContent).not.toContain('Cerrar sesión');(fixture.nativeElement.querySelector('.account-trigger') as HTMLButtonElement).click();fixture.detectChanges();(fixture.nativeElement.querySelector('[role="menuitem"]') as HTMLButtonElement).click();await vi.waitFor(()=>expect(fetchMock.mock.calls.some(([url,init])=>String(url).includes('/logout')&&init?.method==='POST')).toBe(true));fixture.destroy();}finally{fetchMock.mockRestore();}
+  });
+
 });
