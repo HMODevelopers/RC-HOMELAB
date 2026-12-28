@@ -1,0 +1,39 @@
+@if (busy) {
+  <main class="loading-screen" role="status"><span class="spinner"></span><span>Comprobando sesión…</span></main>
+} @else if (error && !username) {
+  <main class="loading-screen"><div class="connection-error"><div class="icon-box blue"><svg lucideShieldCheck aria-hidden="true"></svg></div><h1>No pudimos conectar</h1><p role="alert">{{ error }}</p><button class="button-primary" (click)="ngOnInit()">Reintentar</button></div></main>
+} @else {
+  <div class="app-shell" [class.collapsed]="collapsed">
+    @if (mobileOpen) { <button class="backdrop" (click)="mobileOpen = false" aria-label="Cerrar menú"></button> }
+    <aside class="sidebar" [class.open]="mobileOpen">
+      <div class="sidebar-brand">
+        <span class="brand-mark"><svg lucideLayers aria-hidden="true"></svg></span>
+        @if (!collapsed) { <span class="brand-copy"><strong>RC HOME LAB</strong><small>CONTROL CENTER</small></span> }
+        <button class="close-menu icon-button" (click)="mobileOpen = false" aria-label="Cerrar menú">×</button>
+      </div>
+      <div class="sidebar-section">
+        @if (!collapsed) { <p class="nav-label">ESPACIO DE TRABAJO</p> }
+        <nav aria-label="Navegación principal"><a routerLink="/" aria-label="Inicio" aria-current="page" class="nav-current"><svg lucideHouse aria-hidden="true"></svg>@if (!collapsed) { <span>Inicio</span> }<span class="nav-indicator"></span></a></nav>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="sidebar-session"><span class="avatar">{{ username.charAt(0).toUpperCase() }}</span>@if (!collapsed) { <span class="sidebar-user"><strong>{{ username }}</strong><small>Sesión iniciada</small></span> }</div>
+        <button class="collapse-button" (click)="collapsed = !collapsed" [attr.aria-label]="collapsed ? 'Expandir menú' : 'Colapsar menú'">@if (collapsed) { <svg lucidePanelLeftOpen aria-hidden="true"></svg> } @else { <svg lucidePanelLeftClose aria-hidden="true"></svg><span>Colapsar menú</span> }</button>
+      </div>
+    </aside>
+    <div class="content">
+      <header class="topbar">
+        <div class="topbar-left"><button class="menu icon-button" (click)="mobileOpen = !mobileOpen; collapsed = false" [attr.aria-expanded]="mobileOpen" aria-label="Abrir o cerrar menú"><svg lucideMenu aria-hidden="true"></svg></button><div class="breadcrumbs"><span>Espacio de trabajo</span><span class="separator">/</span><strong>Inicio</strong></div></div>
+        <div class="header-actions"><button class="icon-button theme-button" (click)="toggleTheme()" [attr.aria-label]="dark() ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'">@if (dark()) { <svg lucideSun aria-hidden="true"></svg> } @else { <svg lucideMoon aria-hidden="true"></svg> }</button><span class="header-divider"></span><div class="header-user"><span class="avatar small">{{ username.charAt(0).toUpperCase() }}</span><span class="header-user-name">{{ username }}</span></div><button class="logout-button" (click)="logout()"><svg lucideLogOut aria-hidden="true"></svg><span>Cerrar sesión</span></button></div>
+      </header>
+      <main class="page">
+        <div class="page-heading"><div><p class="overline">TU ESPACIO DE TRABAJO</p><h1>Centro de control</h1><p class="page-description">Administra tu Home Lab desde un solo lugar.</p></div><span class="status-pill"><span class="status-dot"></span>Sesión activa</span></div>
+        @if (error) { <p class="error" role="alert">{{ error }}</p> }
+        <section class="welcome-card" aria-labelledby="welcome-title"><div class="welcome-content"><span class="welcome-label"><span></span> RC HOME LAB</span><h2 id="welcome-title">Bienvenido, {{ username }}</h2><p>Tu sesión está iniciada. Desde aquí podrás acceder a las funciones disponibles de tu centro de control.</p></div><div class="welcome-art" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="art-icon"><svg lucideLayers></svg></span></div></section>
+        <div class="section-heading"><div><p class="overline">TU CUENTA</p><h2>Resumen de acceso</h2></div><span class="section-caption">Información de esta sesión</span></div>
+        <div class="info-grid"><section class="info-card"><div class="card-top"><span class="icon-box blue"><svg lucideUserRound aria-hidden="true"></svg></span><span class="card-tag">CUENTA</span></div><p class="card-label">Usuario conectado</p><h3>{{ username }}</h3><p class="card-description">Identidad de la sesión actual.</p></section><section class="info-card"><div class="card-top"><span class="icon-box green"><svg lucideShieldCheck aria-hidden="true"></svg></span><span class="card-tag">ACCESO</span></div><p class="card-label">Estado de la sesión</p><h3>Activa <span class="inline-dot"></span></h3><p class="card-description">Has iniciado sesión correctamente.</p></section><section class="info-card"><div class="card-top"><span class="icon-box violet">@if (dark()) { <svg lucideMoon aria-hidden="true"></svg> } @else { <svg lucideSun aria-hidden="true"></svg> }</span><span class="card-tag">PREFERENCIAS</span></div><p class="card-label">Apariencia</p><h3>Tema {{ dark() ? 'oscuro' : 'claro' }}</h3><button class="text-action" (click)="toggleTheme()">Cambiar apariencia <span aria-hidden="true">→</span></button></section></div>
+        <section class="next-panel"><div class="next-icon"><svg lucideLockKeyhole aria-hidden="true"></svg></div><div><h2>Tu espacio de administración</h2><p>Las herramientas disponibles aparecerán en el menú conforme se habiliten.</p></div></section>
+        <footer class="page-footer"><span>RC Home Lab <span class="footer-dot">·</span> Control Center</span><span>Espacio privado</span></footer>
+      </main>
+    </div>
+  </div>
+}
