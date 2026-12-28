@@ -1,8 +1,8 @@
 # Estado del proyecto — 27/12/2026
 
 - Definición funcional: decisiones de alcance y diseño registradas en los documentos de este paquete.
-- Aplicación: B01 aprobado; B02 aprobado por Carlos. B03–B14 no iniciados.
-- B02 concluido y aprobado. No iniciar B03 sin autorización explícita de Carlos.
+- Aplicación: B01 aprobado; B02 aprobado por Carlos. B03 aprobado por Carlos; B04–B14 no iniciados.
+- B02 concluido y aprobado. Carlos autorizó B03 completo el 27/12/2026.
 - Revisión visual de B01: Carlos indicó que revisó todo y está conforme; aprobó explícitamente el bloque.
 - No se ha creado ni verificado ningún repositorio remoto, ni realizado despliegue.
 - Repositorio propuesto: HMODevelopers/rc-homelab, privado; confirmar disponibilidad antes de crearlo.
@@ -34,7 +34,8 @@
 |---|---|---|---|
 | B01 | APROBADO | API: 2 aprobadas; Angular: 5 aprobadas; revisión visual informada por Carlos | Aprobado explícitamente por Carlos |
 | B02 | APROBADO | API: 7 pruebas aprobadas; frontend: 21 pruebas aprobadas; revisión gráfica y funcional informada por Carlos | Aprobado explícitamente por Carlos |
-| B03–B14 | NO INICIADO | Sin ejecutar | Pendiente |
+| B03 | APROBADO | API 8, frontend 25 y agente 4 aprobadas; revisión visual por Carlos | Aprobado explícitamente por Carlos |
+| B04–B14 | NO INICIADO | Sin ejecutar | Pendiente |
 
 B02: implementadas las pantallas y API de usuarios, roles, permisos, sesiones, auditoría y secretos cifrados; migraciones `Administration1700000000002` y `SessionPublicIds1700000000003` aplicadas en la base autorizada. Compilaciones de API y frontend correctas; API: 7 pruebas aprobadas, incluida integración sintética y regresión B01; frontend: 21 pruebas aprobadas en jsdom. Carlos informó que terminó y aprobó la revisión gráfica. El navegador integrado del agente no estuvo disponible: no hay evidencia automatizada de escritorio, móvil ni de ambos temas, y no se atribuyen a Carlos pruebas concretas no mencionadas. Carlos informó posteriormente que todo está revisado y aprobado; B02 queda APROBADO. `npm audit --omit=dev` en API: 0 vulnerabilidades; auditoría completa frontend: 18 (13 moderadas, 5 altas), principalmente herramientas de desarrollo; npm propone Angular 22 para algunas correcciones, sin aplicar cambios mayores. Clave de secretos local en `.env` ignorado por Git; copia protegida y política de rotación pendientes antes de despliegue. La cuenta MariaDB limitada sigue pendiente antes de despliegue.
 
@@ -61,3 +62,23 @@ Carlos precisó que el control de colapso debe situarse antes de las migas de na
 Carlos informó: «revisión gráfica lista quedó aprobada». En ese momento se registró exclusivamente la aprobación visual y B02 pasó a EN REVISIÓN; Carlos aprobó posteriormente el bloque completo.
 
 Carlos confirmó «todo está aprobado y revisado»: B02 queda APROBADO. No se autoriza iniciar B03 con esta aprobación; esperar instrucción expresa. Los pendientes de despliegue y avisos de dependencias siguen documentados.
+
+## B03 — EN REVISIÓN (27/12/2026)
+Carlos autorizó el bloque completo. Se implementaron el colector Python de solo lectura, ingestión autenticada, entidades y migración TypeORM `Metrics1700000000004`, muestras indexadas, retención de 90 días, agregación por consulta, permisos `metrics.read/export/preferences`, preferencias por usuario, exportación CSV/JSON y notificaciones WebSocket con comprobación de sesión. El dashboard identifica fuente, hostname, tipo, antigüedad y errores, dispone de widgets configurables y gráficos ECharts. No hay despliegue ni conexión automática a otros servicios del servidor; para observar rcserverdev Carlos deberá ejecutar el colector allí mediante un canal seguro configurado manualmente. Las pruebas eliminan sus datos sintéticos. La API y el frontend escuchan en 127.0.0.1, puertos 3000 y 4200.
+
+Verificaciones reales: migración aplicada en `rc_homelab_dev`; compilaciones API y Angular correctas; suite API 8/8 incluyendo regresión B01/B02, permisos, intervalos, deduplicación, exportación, preferencias, retención, reconexión y revocación WebSocket; integración Python con muestra sintética y reintento aprobada; frontend 24/24; agente 4/4; frontend HTTP 200 y API sin sesión 401. Navegador integrado inaccesible: no se verificaron visualmente temas, pantalla móvil, teclado ni gráficas en navegador real. En esa verificación inicial no se ejecutaron el colector remoto ni el túnel; véase la conexión temporal posterior. La retención se ejecuta al iniciar la API y cada hora mientras está activa; los agregados se calculan al consultar sin borrar muestras antes de 90 días.
+
+Pendientes: revisión funcional y visual por Carlos con muestras autorizadas, ambos temas, escritorio y móvil, estados vacíos/error/desactualizado, personalización y exportación; revisión del colector y túnel temporales autorizados posteriormente. Persisten los pendientes de seguridad B01/B02: sustituir root por cuenta limitada antes del despliegue, proteger y respaldar la clave de secretos, definir rotación y política HTTPS/CSRF/Cloudflare. Auditoría frontend completa previa: 18 hallazgos de desarrollo; se mantiene sin actualización mayor. No se han realizado commits ni push. Decisión y siguiente paso: Carlos revisa B03 y comunica ajustes o aprobación; no iniciar B04 antes de su aprobación explícita.
+
+
+### Conexión temporal autorizada por Carlos
+Carlos autorizó expresamente la conexión SSH y ejecución temporal del colector en `rcserverdev` el 27/12/2026. Se comprobó el hostname, Python 3.12.3 y el usuario no root `carlos_dev`. Se copió el colector a un directorio privado temporal bajo `/tmp` y se abrió un túnel SSH inverso de loopback; no se instaló ningún servicio ni se modificó configuración del servidor. La clave se suministró por SSH sin almacenarla en el servidor. La base de desarrollo recibió dos muestras reales consecutivas, identificadas como `rcserverdev`, ambas con estado correcto y separadas por 30,001 segundos. Esta ejecución y su túnel dependen de las sesiones SSH y son temporales; al detenerlas cesará la actualización. La cola temporal no es una instalación persistente. B03 continúa EN REVISIÓN y no se ha aprobado B04.
+
+### Ajuste visual de B03 solicitado por Carlos
+La captura de Carlos mostró tarjetas demasiado anchas y una gráfica sin puntos visibles. Se reorganizaron las cinco métricas, la franja de fuente y estado, las acciones y la gráfica, conservando ancho adaptable, temas, Lucide y preferencias. La gráfica convierte los promedios decimales de MariaDB, muestra puntos aislados y ajusta el eje temporal al intervalo elegido; cuando sólo existe un agregado informa que el histórico aún está creciendo. Se comprobó en MariaDB que las muestras de rcserverdev seguían llegando. Almacenamiento/hardware, servicios y contenedores siguen en B04, B05 y B06 respectivamente; no se han añadido datos ficticios. La revisión visual en navegador sigue pendiente de Carlos. La compilación pasa con avisos de presupuesto: bundle inicial 537,38 kB frente a 500 kB y estilos del dashboard 6,24 kB frente a 4 kB.
+
+Carlos observó que la leyenda de CPU, RAM, swap y carga se superponía a las horas del eje horizontal. Se colocó la leyenda al pie y se reservó espacio adicional para el eje y sus etiquetas; la compilación del frontend pasa con los avisos de presupuesto ya registrados. Pendiente revisión visual de Carlos en escritorio y móvil. B03 continúa EN REVISIÓN.
+
+
+### Aprobación de B03
+Carlos confirmó «ok, si se mira muy bien esta aprobado» después de revisar el ajuste de la leyenda. B03 queda APROBADO. La revisión visual automatizada no estuvo disponible y no se atribuyen a Carlos pruebas concretas que no haya mencionado. La conexión del colector a rcserverdev sigue siendo temporal. Los pendientes previos de seguridad y despliegue permanecen. B04 no se inicia sin autorización explícita de Carlos. No se ha realizado commit ni push.

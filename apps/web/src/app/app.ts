@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, OnInit, OnDestroy, HostListener, ElementR
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Admin } from './admin';
+import { Dashboard } from './dashboard';
 import { LucideHouse, LucideMenu, LucideSun, LucideMoon, LucideShieldCheck, LucideLogOut, LucidePanelLeftClose, LucidePanelLeftOpen, LucideArrowRight, LucideUserRound, LucideLockKeyhole, LucideLayers, LucideUsersRound, LucideKeyRound, LucideMonitor, LucideClipboardList, LucideChevronDown } from '@lucide/angular';
 @Component({ selector:'app-root', imports:[RouterOutlet], template:'<router-outlet />' }) export class App { constructor() { document.documentElement.classList.toggle('dark',localStorage.getItem('theme') === 'dark'); } }
 @Component({ selector:'app-login', imports:[FormsModule,LucideShieldCheck,LucideArrowRight,LucideLockKeyhole,LucideLayers], templateUrl:'./login.html' })
@@ -10,7 +11,7 @@ export class Login {
  constructor(private router: Router, private changes: ChangeDetectorRef) {}
  async submit() { this.busy = true; this.error = ''; try { const r = await fetch('/api/v1/auth/login', { method:'POST', signal: AbortSignal.timeout(10000), headers:{'Content-Type':'application/json','X-Requested-With':'rc-homelab'}, body:JSON.stringify({username:this.username,password:this.password}) }); this.password = ''; if (!r.ok) { this.error = r.status === 403 ? 'Demasiados intentos. Espera 15 minutos.' : r.status === 401 ? 'Usuario o contraseña incorrectos.' : 'No fue posible iniciar sesión.'; return; } await this.router.navigateByUrl('/'); } catch { this.error = 'No fue posible conectar con el servicio.'; } finally { this.busy = false; this.changes.markForCheck(); } }
 }
-@Component({ selector:'app-home', imports:[RouterLink,Admin,LucideHouse,LucideMenu,LucideSun,LucideMoon,LucideShieldCheck,LucideLogOut,LucidePanelLeftClose,LucidePanelLeftOpen,LucideUserRound,LucideLockKeyhole,LucideLayers,LucideUsersRound,LucideKeyRound,LucideMonitor,LucideClipboardList,LucideChevronDown], templateUrl:'./home.html' })
+@Component({ selector:'app-home', imports:[RouterLink,Admin,Dashboard,LucideHouse,LucideMenu,LucideSun,LucideMoon,LucideShieldCheck,LucideLogOut,LucidePanelLeftClose,LucidePanelLeftOpen,LucideLayers,LucideUsersRound,LucideKeyRound,LucideMonitor,LucideClipboardList,LucideChevronDown], templateUrl:'./home.html' })
 export class Home implements OnInit, OnDestroy {
  private refreshTimer?:ReturnType<typeof setInterval>;
  @ViewChild('accountButton') accountButton?:ElementRef<HTMLButtonElement>;
