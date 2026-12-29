@@ -28,6 +28,19 @@ class CollectorTests(unittest.TestCase):
                 self.assertEqual(len(items), 1)
                 self.assertEqual(len(json.loads(collector.QUEUE.read_text())), 1)
 
+    def test_partial_batch_is_saved_before_offline_retry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(collector, 'QUEUE', Path(directory)/'queue.json'):
+                items = [{'id':'primero'}, {'id':'segundo'}]
+                collector.save(items)
+                class Response:
+                    status = 200
+                    def __enter__(self): return self
+                    def __exit__(self, *args): pass
+                with patch.object(collector.urllib.request, 'urlopen', side_effect=[Response(), OSError('offline')]):
+                    collector.deliver(items)
+                self.assertEqual(json.loads(collector.QUEUE.read_text()), [{'id':'segundo'}])
+
     def test_queue_survives_failure_then_drains(self):
         with tempfile.TemporaryDirectory() as directory:
             with patch.object(collector, 'QUEUE', Path(directory)/'queue.json'):

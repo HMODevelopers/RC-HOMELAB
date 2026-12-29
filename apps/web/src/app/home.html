@@ -12,13 +12,39 @@
         <button class="close-menu icon-button" (click)="mobileOpen = false" aria-label="Cerrar menú">×</button>
       </div>
       <div class="sidebar-section">
-        @if (!collapsed) { <p class="nav-label">ESPACIO DE TRABAJO</p> }
-        <nav aria-label="Navegación principal"><a routerLink="/" (click)="mobileOpen = false" aria-label="Inicio" [attr.aria-current]="!section ? 'page' : null" [class.nav-current]="!section"><svg lucideHouse aria-hidden="true"></svg>@if (!collapsed) { <span>Inicio</span> }<span class="nav-indicator"></span></a>@for (entry of [{path:"users",label:"Usuarios"},{path:"roles",label:"Roles"},{path:"sessions",label:"Sesiones"},{path:"audit",label:"Auditoría"},{path:"secrets",label:"Secretos"}]; track entry.path) { @if (can(entry.path+".read")) { <a [routerLink]="['/administracion',entry.path]" (click)="mobileOpen = false" [attr.aria-label]="entry.label" [attr.aria-current]="section===entry.path ? 'page' : null" [class.nav-current]="section===entry.path">@switch(entry.path) { @case('users') {<svg lucideUsersRound aria-hidden="true"></svg>} @case('roles') {<svg lucideShieldCheck aria-hidden="true"></svg>} @case('sessions') {<svg lucideMonitor aria-hidden="true"></svg>} @case('audit') {<svg lucideClipboardList aria-hidden="true"></svg>} @case('secrets') {<svg lucideKeyRound aria-hidden="true"></svg>} }@if (!collapsed) { <span>{{entry.label}}</span> }@if(section===entry.path){<span class="nav-indicator"></span>}</a> } }</nav>
+        <nav class="nav-group" aria-label="Inicio">
+          @if (!collapsed) { <p class="nav-label">GENERAL</p> }
+          <a routerLink="/" (click)="mobileOpen = false" aria-label="Inicio" title="Inicio" [attr.aria-current]="!section && !infrastructure ? 'page' : null" [class.nav-current]="!section && !infrastructure"><svg lucideHouse aria-hidden="true"></svg>@if (!collapsed) { <span>Inicio</span> }<span class="nav-indicator"></span></a>
+        </nav>
+        @if (can('hardware.read') && can('metrics.read')) {
+          <nav class="nav-group" aria-label="Monitoreo">
+            @if (!collapsed) { <p class="nav-label">MONITOREO</p> }
+            @for (entry of [{path:'hardware',label:'Hardware'},{path:'almacenamiento',label:'Almacenamiento'},{path:'red',label:'Red del host'},{path:'procesos',label:'Procesos'}]; track entry.path) {
+              <a [routerLink]="['/infraestructura',entry.path]" (click)="mobileOpen = false" [attr.aria-label]="entry.label" [attr.title]="entry.label" [attr.aria-current]="infrastructure===entry.path ? 'page' : null" [class.nav-current]="infrastructure===entry.path">
+                @switch(entry.path) { @case('hardware') {<svg lucideCpu aria-hidden="true"></svg>} @case('almacenamiento') {<svg lucideHardDrive aria-hidden="true"></svg>} @case('red') {<svg lucideNetwork aria-hidden="true"></svg>} @case('procesos') {<svg lucideList aria-hidden="true"></svg>} }
+                @if (!collapsed) { <span>{{entry.label}}</span> } @if (infrastructure===entry.path) { <span class="nav-indicator"></span> }
+              </a>
+            }
+          </nav>
+        }
+        @if (hasAdministrationAccess) {
+          <nav class="nav-group" aria-label="Administración">
+            @if (!collapsed) { <p class="nav-label">ADMINISTRACIÓN</p> }
+            @for (entry of [{path:'users',label:'Usuarios'},{path:'roles',label:'Roles'},{path:'sessions',label:'Sesiones'},{path:'audit',label:'Auditoría'},{path:'secrets',label:'Secretos'}]; track entry.path) {
+              @if (can(entry.path + '.read')) {
+                <a [routerLink]="['/administracion',entry.path]" (click)="mobileOpen = false" [attr.aria-label]="entry.label" [attr.title]="entry.label" [attr.aria-current]="section===entry.path ? 'page' : null" [class.nav-current]="section===entry.path">
+                  @switch(entry.path) { @case('users') {<svg lucideUsersRound aria-hidden="true"></svg>} @case('roles') {<svg lucideShieldCheck aria-hidden="true"></svg>} @case('sessions') {<svg lucideMonitor aria-hidden="true"></svg>} @case('audit') {<svg lucideClipboardList aria-hidden="true"></svg>} @case('secrets') {<svg lucideKeyRound aria-hidden="true"></svg>} }
+                  @if (!collapsed) { <span>{{entry.label}}</span> } @if (section===entry.path) { <span class="nav-indicator"></span> }
+                </a>
+              }
+            }
+          </nav>
+        }
       </div>
     </aside>
     <div class="content">
       <header class="topbar">
-        <div class="topbar-left"><button class="menu icon-button" (click)="mobileOpen = !mobileOpen; collapsed = false" [attr.aria-expanded]="mobileOpen" aria-label="Abrir o cerrar menú"><svg lucideMenu aria-hidden="true"></svg></button><button class="sidebar-topbar-toggle" (click)="collapsed = !collapsed" [attr.aria-label]="collapsed ? 'Expandir menú' : 'Colapsar menú'" [attr.title]="collapsed ? 'Expandir menú' : 'Colapsar menú'" [attr.aria-expanded]="!collapsed" aria-controls="primary-sidebar">@if (collapsed) { <svg lucidePanelLeftOpen aria-hidden="true"></svg> } @else { <svg lucidePanelLeftClose aria-hidden="true"></svg> }</button><div class="breadcrumbs"><span>Espacio de trabajo</span><span class="separator">/</span><strong>{{ section === 'users' ? 'Usuarios' : section === 'roles' ? 'Roles' : section === 'sessions' ? 'Sesiones' : section === 'audit' ? 'Auditoría' : section === 'secrets' ? 'Secretos' : 'Inicio' }}</strong></div></div>
+        <div class="topbar-left"><button class="menu icon-button" (click)="mobileOpen = !mobileOpen; collapsed = false" [attr.aria-expanded]="mobileOpen" aria-label="Abrir o cerrar menú"><svg lucideMenu aria-hidden="true"></svg></button><button class="sidebar-topbar-toggle" (click)="collapsed = !collapsed" [attr.aria-label]="collapsed ? 'Expandir menú' : 'Colapsar menú'" [attr.title]="collapsed ? 'Expandir menú' : 'Colapsar menú'" [attr.aria-expanded]="!collapsed" aria-controls="primary-sidebar">@if (collapsed) { <svg lucidePanelLeftOpen aria-hidden="true"></svg> } @else { <svg lucidePanelLeftClose aria-hidden="true"></svg> }</button><div class="breadcrumbs"><span>Espacio de trabajo</span><span class="separator">/</span><strong>{{ infrastructure === 'hardware' ? 'Hardware' : infrastructure === 'almacenamiento' ? 'Almacenamiento' : infrastructure === 'red' ? 'Red del host' : infrastructure === 'procesos' ? 'Procesos' : section === 'users' ? 'Usuarios' : section === 'roles' ? 'Roles' : section === 'sessions' ? 'Sesiones' : section === 'audit' ? 'Auditoría' : section === 'secrets' ? 'Secretos' : 'Inicio' }}</strong></div></div>
         <div class="header-actions">
           <button class="icon-button theme-button" (click)="toggleTheme()" [attr.aria-label]="dark() ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'">@if (dark()) { <svg lucideSun aria-hidden="true"></svg> } @else { <svg lucideMoon aria-hidden="true"></svg> }</button>
           <span class="header-divider"></span>
@@ -30,7 +56,7 @@
       </header>
       <main class="page">
         @if (error) { <p class="error" role="alert">{{ error }}</p> }
-        @if (section) { <app-admin [section]="section" [permissions]="permissions" [superadmin]="superadmin" /> } @else {
+        @if (infrastructure) { @if(can('hardware.read') && can('metrics.read')){<app-hardware [section]="infrastructure" />}@else{<div class="page-heading"><h1>Sin permiso para consultar infraestructura</h1></div>} } @else if (section) { <app-admin [section]="section" [permissions]="permissions" [superadmin]="superadmin" /> } @else {
         @if (can('metrics.read')) { <app-dashboard [permissions]="permissions" [superadmin]="superadmin" /> } @else { <div class="page-heading"><div><h1>Inicio</h1><p class="page-description">No tienes permiso para consultar las métricas.</p></div></div> }
         }
         <footer class="page-footer"><span>RC Home Lab <span class="footer-dot">·</span> Control Center</span><span>Espacio privado</span></footer>

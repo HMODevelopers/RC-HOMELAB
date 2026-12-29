@@ -87,6 +87,22 @@ describe('Acceso y preferencias', () => {
     try {await TestBed.configureTestingModule({providers:[provideRouter(routes)]}).compileComponents();const harness=await RouterTestingHarness.create();await harness.navigateByUrl('/administracion/users');await vi.waitFor(()=>expect(harness.routeNativeElement?.querySelectorAll('nav .nav-current').length).toBe(1));const active=harness.routeNativeElement?.querySelector('nav .nav-current');expect(active?.getAttribute('aria-label')).toBe('Usuarios');expect(active?.getAttribute('aria-current')).toBe('page');} finally {fetchMock.mockRestore();}
   });
 
+  it('agrupa monitoreo antes de administración y conserva accesibilidad al contraer', async () => {
+    const fetchMock=vi.spyOn(globalThis,'fetch').mockImplementation(async input=>{
+      const url=String(input); const data=url.includes('/auth/session')?{username:'usuario_prueba',permissions:['metrics.read','hardware.read','users.read'],superadmin:false}:url.includes('/preferences')?{widgets:[]}:[];
+      return new Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}});
+    });
+    try {await TestBed.configureTestingModule({imports:[Home],providers:[provideRouter([])]}).compileComponents();const fixture=TestBed.createComponent(Home);fixture.detectChanges();await vi.waitFor(()=>expect(fixture.nativeElement.querySelectorAll('.sidebar nav').length).toBe(3));
+      const page=fixture.nativeElement as HTMLElement;const groups=[...page.querySelectorAll('.sidebar nav')];expect(groups.map(n=>n.getAttribute('aria-label'))).toEqual(['Inicio','Monitoreo','Administración']);
+      expect([...groups[1].querySelectorAll('a')].map(a=>a.getAttribute('aria-label'))).toEqual(['Hardware','Almacenamiento','Red del host','Procesos']);expect([...groups[2].querySelectorAll('a')].map(a=>a.getAttribute('aria-label'))).toEqual(['Usuarios']);
+      fixture.componentInstance.collapsed=true;fixture.detectChanges();expect(page.querySelector('.sidebar a[aria-label="Procesos"]')?.getAttribute('title')).toBe('Procesos');expect(page.querySelectorAll('.sidebar .nav-label').length).toBe(0);fixture.destroy();
+    }finally{fetchMock.mockRestore();}
+  });
+  it('no muestra grupos vacíos cuando faltan permisos', async () => {
+    const fetchMock=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response(JSON.stringify({username:'usuario_prueba',permissions:[],superadmin:false}),{status:200,headers:{'Content-Type':'application/json'}}));
+    try {await TestBed.configureTestingModule({imports:[Home],providers:[provideRouter([])]}).compileComponents();const fixture=TestBed.createComponent(Home);fixture.detectChanges();await vi.waitFor(()=>expect(fixture.nativeElement.querySelector('.account-trigger')).toBeTruthy());expect([...fixture.nativeElement.querySelectorAll('.sidebar nav')].map((n:any)=>n.getAttribute('aria-label'))).toEqual(['Inicio']);fixture.destroy();}finally{fetchMock.mockRestore();}
+  });
+
   it('abre el menú de usuario y permite cerrarlo con Escape', async () => {
     const fetchMock=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response(JSON.stringify({username:'usuario_prueba',permissions:[]}),{status:200,headers:{'Content-Type':'application/json'}}));
     try {await TestBed.configureTestingModule({imports:[Home],providers:[provideRouter([])]}).compileComponents();const fixture=TestBed.createComponent(Home);document.body.appendChild(fixture.nativeElement);

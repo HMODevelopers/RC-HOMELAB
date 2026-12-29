@@ -1,0 +1,1 @@
+carlos_dev ALL=(root) NOPASSWD: /usr/local/sbin/rc-homelab-pvs "", /usr/local/sbin/rc-homelab-vgs "", /usr/local/sbin/rc-homelab-lvs "", /usr/local/sbin/rc-homelab-smart-sda "", /usr/local/sbin/rc-homelab-smart-sdb ""

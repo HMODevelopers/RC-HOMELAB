@@ -85,3 +85,8 @@
 .account-dropdown-identity{display:flex;align-items:center;gap:11px;padding:10px 9px 14px;min-width:0}.account-dropdown-identity>span:last-child{display:grid;gap:5px;min-width:0}.account-dropdown-identity strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.account-dropdown-identity small{color:var(--muted);font-size:11px}.account-dropdown-divider{height:1px;background:var(--line);margin:0 3px 6px}
 .account-dropdown button{width:100%;display:flex;align-items:center;gap:10px;min-height:40px;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:#6f8095;font-size:12px;font-weight:500;text-align:left}.account-dropdown button svg{width:17px;height:17px}.account-dropdown button:hover,.account-dropdown button:focus-visible{background:var(--soft);color:var(--accent)}.dark .account-dropdown{box-shadow:0 16px 40px #0008}.dark .account-dropdown button{color:#b0bfd0}
 @media(max-width:760px){.sidebar-topbar-toggle{display:none}.account-trigger{max-width:min(48vw,190px);gap:7px}.account-trigger-name{display:block}.account-dropdown{width:min(240px,calc(100vw - 36px))}.header-actions{gap:8px}}
+
+/* La navegación mantiene juntos los destinos de cada tarea y sigue accesible en pantallas bajas. */
+.sidebar-section{min-height:0;overflow-y:auto;padding-bottom:24px;scrollbar-width:thin}
+.sidebar .nav-group + .nav-group{margin-top:24px}
+.collapsed .sidebar .nav-group + .nav-group{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}

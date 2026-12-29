@@ -40,6 +40,7 @@ test('B03: ingestión, permisos, histórico, exportación, preferencias y retenc
   try {execFileSync('python3',['-c',`import sys
 sys.path.insert(0,'../agent')
 import collector
+collector.collect_hardware=lambda:{'errors':{}}
 collector.collect=lambda:{'cpu':12,'ramUsed':400,'ramTotal':1000,'swapUsed':0,'swapTotal':0,'load1':0.1,'load5':0.2,'load15':0.3,'uptime':123}
 items=[collector.sample()]
 collector.save(items)

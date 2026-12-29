@@ -5,6 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { IsString, Length, Matches } from 'class-validator';
 import { Request, Response } from 'express';
 import cookieParser from 'cookie-parser';
+import { json } from 'express';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { AdminController } from './admin';
 import { MetricsController, pruneMetrics } from './metrics';
@@ -50,5 +51,5 @@ class AuthController {
   @Post('logout') @HttpCode(204) async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) { origin(req); const user = await session(req); await db.transaction(async manager=>{await manager.query('DELETE FROM sessions WHERE id=?', [tokenHash(req.cookies[cookie])]); await manager.query("INSERT INTO audit_events(user_id,event,module,result,ip,created_at) VALUES (?,'logout','auth','success',?,UTC_TIMESTAMP(3))", [user.id,req.ip?.slice(0,45)||null]);}); res.clearCookie(cookie, { httpOnly: true, sameSite: 'strict', path: '/' }); }
 }
 @Module({ controllers: [AuthController, AdminController, MetricsController] }) class AppModule {}
-async function main() { await db.initialize(); const app = await NestFactory.create(AppModule, { logger: ['error','warn'] }); app.use(cookieParser()); app.useGlobalInterceptors(new AuditFailureInterceptor()); app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })); app.setGlobalPrefix('api/v1'); const spec = new DocumentBuilder().setTitle('RC Home Lab API').setVersion('1').build(); SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, spec)); setupMetricsSocket(app.getHttpServer()); await pruneMetrics(); setInterval(() => { void pruneMetrics().catch(() => console.error('Falló la retención de métricas')); }, 3600000).unref(); await app.listen(3000, '127.0.0.1'); console.log('API escuchando en http://127.0.0.1:3000'); }
+async function main() { await db.initialize(); const app = await NestFactory.create(AppModule, { logger: ['error','warn'], bodyParser:false }); app.use(json({limit:'256kb'})); app.use(cookieParser()); app.useGlobalInterceptors(new AuditFailureInterceptor()); app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })); app.setGlobalPrefix('api/v1'); const spec = new DocumentBuilder().setTitle('RC Home Lab API').setVersion('1').build(); SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, spec)); setupMetricsSocket(app.getHttpServer()); await pruneMetrics(); setInterval(() => { void pruneMetrics().catch(() => console.error('Falló la retención de métricas')); }, 3600000).unref(); await app.listen(3000, '127.0.0.1'); console.log('API escuchando en http://127.0.0.1:3000'); }
 main().catch(() => { console.error('No se pudo iniciar la API'); process.exitCode = 1; });

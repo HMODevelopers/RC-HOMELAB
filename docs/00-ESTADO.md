@@ -1,7 +1,7 @@
-# Estado del proyecto — 27/12/2026
+# Estado del proyecto — 28/12/2026
 
 - Definición funcional: decisiones de alcance y diseño registradas en los documentos de este paquete.
-- Aplicación: B01 aprobado; B02 aprobado por Carlos. B03 aprobado por Carlos; B04–B14 no iniciados.
+- Aplicación: B01 aprobado; B02 aprobado por Carlos. B03 aprobado por Carlos; B04 APROBADO por Carlos; B05–B14 no iniciados.
 - B02 concluido y aprobado. Carlos autorizó B03 completo el 27/12/2026.
 - Revisión visual de B01: Carlos indicó que revisó todo y está conforme; aprobó explícitamente el bloque.
 - No se ha creado ni verificado ningún repositorio remoto, ni realizado despliegue.
@@ -82,3 +82,39 @@ Carlos observó que la leyenda de CPU, RAM, swap y carga se superponía a las ho
 
 ### Aprobación de B03
 Carlos confirmó «ok, si se mira muy bien esta aprobado» después de revisar el ajuste de la leyenda. B03 queda APROBADO. La revisión visual automatizada no estuvo disponible y no se atribuyen a Carlos pruebas concretas que no haya mencionado. La conexión del colector a rcserverdev sigue siendo temporal. Los pendientes previos de seguridad y despliegue permanecen. B04 no se inicia sin autorización explícita de Carlos. No se ha realizado commit ni push.
+
+
+## B04 — EN REVISIÓN (28/12/2026)
+Carlos autorizó B04 completo. Se amplió el colector B03 y se implementaron ingestión validada, observaciones, cambios, permisos, pantallas y widgets de hardware, almacenamiento, red y procesos. Migraciones `Hardware1700000000005` y `HardwareChanges1700000000006` aplicadas en `rc_homelab_dev`. Las observaciones y cambios comparten la retención B03 de 90 días. Las denegaciones se auditan. Detalles, contratos y limitaciones: `docs/bloques/B04.md` y README B04.
+
+Verificación: agente 10/10; API 10/10, incluida regresión B01–B03 y pruebas B04; frontend 29/29; compilaciones correctas con avisos de presupuesto. Frontend HTTP 200 y consulta hardware sin sesión HTTP 401. La ejecución temporal de `rcserverdev` como `carlos_dev` sustituyó la instancia B03 y conservó su cola pendiente; una sola instancia activa, túnel SSH inverso de loopback y muestras reales recibidas. En la observación comprobada hubo 13 sensores, 2 discos, 47 montajes, 22 interfaces y 229 procesos; las tasas de red y CPU por proceso estaban disponibles. Tras el reinicio final, dos observaciones consecutivas distaron 30,001 s; se verificó un sensor de CPU identificable y el montaje raíz para los widgets. SMART y LVM devolvieron errores de consulta, sin causa exacta confirmada ni ampliación de permisos. No se hizo prueba SMART destructiva ni se alteraron servicios o configuraciones.
+
+Pendiente: revisión visual y funcional de Carlos, incluidos temas, móvil, gráficos, widgets y datos ausentes. El navegador integrado no estuvo disponible y no hay capturas automatizadas. Siguen los pendientes de seguridad anteriores: sustituir root de MariaDB antes de despliegue, custodiar y respaldar la clave de secretos, definir rotación y política HTTPS/CSRF/Cloudflare; se mantienen los avisos de dependencias frontend de desarrollo. Decisión y siguiente paso: Carlos revisa B04 y comunica ajustes o aprobación; no avanzar a B05. No se realizaron commit ni push.
+
+### Ajuste de navegación solicitado por Carlos
+Carlos señaló que el menú mezclaba las opciones sin una organización coherente. Se reorganizó en General, Monitoreo y Administración: las opciones de infraestructura aparecen juntas antes de las administrativas, respetando permisos, estado activo y el modo contraído. Se añadieron etiquetas accesibles, separación visual y desplazamiento en pantallas bajas. Compilación correcta y frontend 31/31; siguen los avisos de presupuesto. La revisión gráfica de Carlos en escritorio y móvil queda pendiente y B04 continúa EN REVISIÓN.
+
+Carlos preguntó por las consultas LVM no disponibles. Se ejecutaron `pvs`, `vgs` y `lvs` como `carlos_dev` mediante SSH autorizado: las tres informaron permiso denegado al abrir `/run/lock/lvm/P_global:aux`. Esto confirma una limitación de acceso para esa consulta; no demuestra una falla de los discos. No se modificaron permisos ni configuración. La interfaz aún debe explicar el error con lenguaje claro; B04 permanece EN REVISIÓN.
+
+### Acceso LVM y SMART — intervención administrativa pendiente
+Carlos autorizó preparar acceso mínimo para consultas LVM/SMART. En `rcserverdev`, `pvs`, `vgs` y `lvs` normales fallan al abrir el bloqueo LVM; con `--readonly` terminan con código 0 pero informan permiso denegado en `/dev/mapper/control`, por lo que no se interpreta la salida vacía como válida. `smartctl -a` informa permiso denegado para `/dev/sda` y `/dev/sdb`. `sudo -n -l` requiere contraseña. No se han instalado permisos ni se han cambiado dispositivos o configuración.
+
+Se prepararon cinco scripts de rutas y argumentos fijos, una regla sudoers sin argumentos y la integración opcional del colector. Archivos y bloque administrativo exacto en `ops/b04-readonly/INSTRUCCIONES.md`; la regla preparada pasó `visudo -c -f` sin activarla. Los ejecutables de destino y los directorios de instalación comprobados pertenecen a root. Agente 15/15, frontend 32/32, API y regresión 10/10; compilación frontend correcta con avisos previos de presupuesto. Los archivos están preparados en un directorio temporal privado del servidor. Falta que Carlos ejecute el bloque administrativo en su terminal y, después, verificar permisos efectivos, datos LVM/SMART reales, recepción y regresión. B04 permanece EN REVISIÓN.
+
+
+### Acceso LVM y SMART — instalado y verificado
+Carlos ejecutó la instalación autorizada. Los cinco scripts `/usr/local/sbin/rc-homelab-{pvs,vgs,lvs,smart-sda,smart-sdb}` son root:root 0755 y coinciden con los hashes revisados; `/etc/sudoers.d/rc-homelab-b04` es root:root 0440. La sintaxis del archivo preparado se verificó con `visudo`; el sistema cargó la regla. En una nueva sesión SSH, `sudo -k -n` permitió los cinco comandos exactos y rechazó un argumento adicional y `/usr/bin/true`. Existía una regla administrativa general previa para `carlos_dev` protegida por contraseña; no se creó ni se modificó.
+
+La consulta real devolvió 1 volumen físico, 1 grupo y 2 volúmenes lógicos; se recibieron capacidad y espacio libre, estado, temperatura, horas y atributos SMART de ambos discos. Una muestra puntual real se envió por el túnel y quedó registrada en `rc_homelab_dev`; algunos atributos históricos no son cero y requieren revisión, sin concluir diagnóstico. La instancia temporal conservó y recuperó en orden la cola previa de unas nueve horas; se guardan progresos cada 20 entregas y al fallar, con deduplicación por UUID. La muestra puntual se envió mientras avanzaba la cola. Una vez vacía, las muestras periódicas incorporaron LVM y SMART con intervalo observado de 30,001 s. No se realizaron pruebas destructivas ni cambios a volúmenes, servicios o firewall.
+
+El colector integrado, las etiquetas de usuario y el procedimiento de reversión están documentados; agente 16/16, frontend 32/32, compilación correcta con avisos de presupuesto. La regresión API pasó 10/10 con el cambio de cola. Pendiente la revisión visual de Carlos. B04 continúa EN REVISIÓN.
+
+
+### Validación final B04 — consultas autorizadas
+Carlos solicitó utilizar exclusivamente los cinco scripts instalados para LVM y SMART. El colector se ajustó para invocarlos mediante `sudo -n` sin argumentos, sin recurrir a las herramientas directamente; un disco fuera de las dos rutas autorizadas se muestra sin consulta SMART disponible. Se valida la coherencia del JSON y el código de salida SMART; el detalle del disco presenta los indicadores de fallo con nombres comprensibles. Los cinco comandos respondieron correctamente mediante SSH. La instancia temporal fue sustituida conservando su cola y se observó una única instancia.
+
+Las muestras reales persistidas indican 1 volumen físico, 1 grupo con 891,2 GiB totales y 491,2 GiB disponibles, 2 volúmenes lógicos y lecturas SMART de ambos discos, con temperaturas, horas e indicadores. Los valores brutos históricos distintos de cero se presentan para revisión, sin diagnóstico automático. Compilación frontend correcta con avisos de presupuesto; agente 17/17, API 10/10, frontend 34/34. Las pruebas de componentes usan datos sintéticos; el host del navegador integrado no estuvo disponible, por lo que Carlos debe verificar visualmente las pantallas con datos reales. No se ampliaron permisos ni se modificaron discos o servicios. B04 sigue EN REVISIÓN.
+
+
+### Aprobación de B04
+Carlos confirmó «quedó aprobado». B04 queda APROBADO. Se mantienen los pendientes de seguridad y despliegue ya registrados, así como las limitaciones documentadas del colector temporal y de los dispositivos SMART autorizados. La aprobación de B04 no autoriza iniciar B05: esperar una instrucción expresa. No se han realizado commit ni push.

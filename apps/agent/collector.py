@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Colector Linux de solo lectura; no ejecuta comandos ni requiere privilegios."""
+"""Colector Linux de solo lectura, sin elevación automática de privilegios."""
 import json
 import os
 import socket
@@ -8,6 +8,7 @@ import urllib.request
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from hardware import collect_hardware
 
 URL = os.environ.get('METRICS_API', 'http://127.0.0.1:3000/api/v1/metrics/samples')
 KEY = os.environ.get('METRICS_AGENT_KEY', '')
@@ -37,6 +38,10 @@ def sample():
     result = {'id': str(uuid.uuid4()), 'source': SOURCE, 'hostname': socket.gethostname(), 'kind': KIND, 'observedAt': datetime.now(timezone.utc).isoformat(), 'status': 'ok'}
     try:
         result.update(collect())
+        try:
+            result['hardware'] = collect_hardware()
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            result['hardware'] = {'errors': {'collector': type(exc).__name__}}
     except (OSError, ValueError, KeyError) as exc:
         result.update(status='error', error=type(exc).__name__)
     return result
@@ -50,6 +55,7 @@ def save(items):
     os.replace(tmp, QUEUE)
 
 def deliver(items):
+    delivered = 0
     while items:
         req = urllib.request.Request(URL, data=json.dumps(items[0]).encode(), headers={'Authorization': 'Bearer '+KEY, 'Content-Type': 'application/json'}, method='POST')
         try:
@@ -59,6 +65,12 @@ def deliver(items):
         except OSError:
             break
         items.pop(0)
+        delivered += 1
+        # La API deduplica por UUID: tras un corte se pueden reenviar las
+        # últimas muestras sin perder ninguna ni reescribir la cola en cada envío.
+        if delivered % 20 == 0:
+            save(items)
+    if delivered % 20:
         save(items)
     return items
 

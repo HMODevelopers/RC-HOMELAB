@@ -58,3 +58,17 @@ export class DashboardPreference {
  @PrimaryColumn({name:'user_id',type:'int',unsigned:true}) userId!:number;
  @Column({type:'text'}) widgets!:string;
 }
+@Entity('hardware_observations')
+export class HardwareObservation {
+ @PrimaryColumn({name:'sample_id',type:'char',length:36}) sampleId!:string;
+ @Column({name:'source_id',type:'varchar',length:100}) sourceId!:string;
+ @Column({name:'observed_at',type:'datetime',precision:3}) observedAt!:Date;
+ @Column({type:'mediumtext'}) payload!:string;
+}
+@Entity('hardware_changes')
+export class HardwareChange {
+ @PrimaryColumn({name:'sample_id',type:'char',length:36}) sampleId!:string;
+ @Column({name:'source_id',type:'varchar',length:100}) sourceId!:string;
+ @Column({name:'observed_at',type:'datetime',precision:3}) observedAt!:Date;
+ @Column({type:'text'}) changes!:string;
+}
